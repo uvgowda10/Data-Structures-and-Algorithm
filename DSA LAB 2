@@ -1,0 +1,124 @@
+EMPTY = None
+DELETED = "DELETED"
+
+
+def is_prime(n):
+    if n < 2:
+        return False
+    for d in range(2, int(n ** 0.5) + 1):
+        if n % d == 0:
+            return False
+    return True
+
+
+def next_prime(n):
+    while not is_prime(n):
+        n += 1
+    return n
+
+
+class HashTable:
+    def __init__(self, size, scheme):
+        self.N = size
+        self.scheme = scheme          # "linear", "quadratic" or "double"
+        self.table = [EMPTY] * size
+        self.count = 0                # number of live keys
+
+    # index of the i-th probe for this key
+    def probe(self, key, i):
+        h = key % self.N
+        if self.scheme == "linear":
+            return (h + i) % self.N
+        if self.scheme == "quadratic":
+            return (h + i * i) % self.N
+        h2 = 7 - (h % 7)              # double hashing
+        return (h + i * h2) % self.N
+
+    # returns (found, number_of_probes)
+    def search(self, key):
+        probes = 0
+        for i in range(self.N):
+            idx = self.probe(key, i)
+            probes += 1
+            if self.table[idx] == EMPTY:     # empty slot -> key is absent
+                return False, probes
+            if self.table[idx] == key:       # DELETED slots never match, so they are skipped
+                return True, probes
+        return False, probes
+
+    def insert(self, key):
+        found, _ = self.search(key)
+        if found:
+            return
+        while True:
+            placed = False
+            for i in range(self.N):
+                idx = self.probe(key, i)
+                if self.table[idx] == EMPTY or self.table[idx] == DELETED:
+                    self.table[idx] = key
+                    self.count += 1
+                    placed = True
+                    break
+            if not placed:                   # no free slot found on the probe sequence
+                self.rehash()
+                continue
+            break
+        if self.count / self.N > 0.5:        # load factor check
+            self.rehash()
+
+    def delete(self, key):
+        for i in range(self.N):
+            idx = self.probe(key, i)
+            if self.table[idx] == EMPTY:
+                return False
+            if self.table[idx] == key:
+                self.table[idx] = DELETED    # lazy deletion
+                self.count -= 1
+                return True
+        return False
+
+    def rehash(self):
+        old = self.table
+        new_size = next_prime(2 * self.N)    # next prime >= 2 * current size
+        print(f"  [Rehash: {self.N} -> {new_size}]")
+        self.N = new_size
+        self.table = [EMPTY] * new_size
+        self.count = 0
+        for item in old:
+            if item != EMPTY and item != DELETED:   # DELETED slots are dropped
+                self.insert(item)
+
+    def show(self):
+        print(f"  Size = {self.N}, keys = {self.count}, load factor = {self.count / self.N:.2f}")
+        for i, v in enumerate(self.table):
+            print(f"  [{i:2d}] {'-' if v == EMPTY else v}")
+
+
+# ---------------- main void program ----------------
+N = int(input("Enter initial table size N: "))
+keys = list(map(int, input("Enter keys (space separated): ").split()))
+del_key = int(input("Enter a key to delete (to show DELETED handling): "))
+search_keys = list(map(int, input("Enter keys to search: ").split()))
+
+for scheme in ["linear probing", "quadratic probing", "double hashing"]:
+    print("\n" + "=" * 40)
+    print("Scheme:", scheme.upper())
+    print("=" * 40)
+    ht = HashTable(N, scheme)
+
+    for k in keys:
+        ht.insert(k)
+    print("\nTable after insertions:")
+    ht.show()
+
+    if ht.delete(del_key):
+        print(f"\nDeleted {del_key}. Table now:")
+    else:
+        print(f"\n{del_key} not found, nothing deleted. Table now:")
+    ht.show()
+
+    print("\nSearch results:")
+    for k in search_keys:
+        found, probes = ht.search(k)
+        status = "found" if found else "not found"
+        print(f"  Key {k:3d}: {status}, probes = {probes}")
