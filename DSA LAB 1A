@@ -1,0 +1,112 @@
+import time
+import random
+
+N = int(input("Enter table size N: "))
+
+if N <= 0:
+    print("Table size must be greater than zero")
+    exit()
+
+table = [[] for _ in range(N)]
+count = 0
+
+def hash_func(key):
+    return key % N
+
+def show():
+    print("\nLoad Factor =", count / N)
+    for i in range(N):
+        print("Bucket", i, "-> length", len(table[i]), table[i])
+
+while True:
+    print("\n1. Insert Keys")
+    print("2. Search Key")
+    print("3. Delete Key")
+    print("4. Exit")
+
+    choice = input("Enter choice: ")
+
+    if choice == "1":
+        num = int(input("Enter number of keys to insert: "))
+
+        if num <= 0:
+            print("Enter a positive number")
+            continue
+
+        start = time.perf_counter()
+
+        for _ in range(num):
+            key = random.randint(1, 1000)
+            i = hash_func(key)
+
+            if key not in table[i]:
+                table[i].append(key)
+                count += 1
+                print(key, "Inserted")
+            else:
+                print(key, "Already exists")
+
+        end = time.perf_counter()
+
+        print("\nExecution Time:", end - start, "seconds")
+        print("Time Complexity: O(1) Average, O(N) Worst Case per insertion")
+        show()
+
+    elif choice == "2":
+
+        if count == 0:
+            print("Hash table is empty")
+            continue
+
+        key = random.choice(
+            [x for bucket in table for x in bucket]
+        )
+
+        print("Random Search Key:", key)
+
+        start = time.perf_counter()
+
+        i = hash_func(key)
+
+        if key in table[i]:
+            print("Key Found in bucket", i)
+        else:
+            print("Not Found")
+
+        end = time.perf_counter()
+
+        print("Execution Time:", end - start, "seconds")
+        show()
+
+    elif choice == "3":
+
+        if count == 0:
+            print("Hash table is empty")
+            continue
+
+        key = random.choice(
+            [x for bucket in table for x in bucket]
+        )
+
+        print("Random Delete Key:", key)
+
+        start = time.perf_counter()
+
+        i = hash_func(key)
+
+        if key in table[i]:
+            table[i].remove(key)
+            count -= 1
+            print("Key Deleted")
+
+        end = time.perf_counter()
+
+        print("Execution Time:", end - start, "seconds")
+        print("Time Complexity: O(1) Average, O(K) Worst Case")
+        show()
+
+    elif choice == "4":
+        print("Exiting Program...")
+        break
+    else:
+        print("Invalid Choice")
